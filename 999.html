@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>두근두근 학급 보상 룰렛 🎡</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icon CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Jua (초등 분위기에 딱 맞는 귀여운 글꼴) -->
+    <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti CDN (축하 폭죽 효과) -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Jua', sans-serif;
+            background: linear-gradient(135deg, #fef9e7 0%, #f0f4ff 100%);
+        }
+        /* 귀여운 그림자 효과 */
+        .bubble-shadow {
+            box-shadow: 0 10px 0px 0px rgba(229, 231, 235, 1), 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .btn-bounce:active {
+            transform: scale(0.95);
+        }
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-4 overflow-x-hidden">
+
+    <!-- 상단 타이틀 영역 -->
+    <header class="text-center my-4 w-full max-w-4xl">
+        <h1 class="text-4xl md:text-5xl text-indigo-600 drop-shadow-md tracking-wider flex items-center justify-center gap-3 animate-bounce">
+            🎡 두근두근 학급 보상 룰렛! 🎡
+        </h1>
+        <p class="text-gray-500 text-lg md:text-xl mt-2">오늘의 행운의 주인공과 보상은 무엇일까요?</p>
+    </header>
+
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-center my-auto">
+        
+        <!-- 왼쪽: 룰렛 판 영역 (7단 배정) -->
+        <section class="lg:col-span-7 flex flex-col items-center justify-center bg-white p-6 rounded-3xl border-4 border-amber-300 bubble-shadow relative">
+            
+            <!-- 사운드 토글 버튼 -->
+            <button id="soundToggleBtn" onclick="toggleSound()" class="absolute top-4 right-4 bg-yellow-100 hover:bg-yellow-200 text-yellow-700 p-3 rounded-full text-xl transition-all btn-bounce" title="소리 켜기/끄기">
+                <i id="soundIcon" class="fas fa-volume-up"></i>
+            </button>
+
+            <!-- 룰렛 최상단 포인터 화살표 -->
+            <div class="relative flex flex-col items-center">
+                <div class="w-0 h-0 border-l-[20px] border-l-transparent border-r-[20px] border-r-transparent border-t-[35px] border-t-rose-500 drop-shadow-md z-10 -mb-4 animate-pulse"></div>
+                
+                <!-- 룰렛 캔버스 감싸는 컨테이너 -->
+                <div class="bg-amber-100 p-4 rounded-full border-8 border-amber-400 shadow-inner flex items-center justify-center">
+                    <canvas id="rouletteCanvas" width="400" height="400" class="max-w-full rounded-full transition-transform duration-75"></canvas>
+                </div>
+            </div>
+
+            <!-- 돌리기 버튼 -->
+            <button id="spinBtn" onclick="startSpin()" class="mt-6 w-64 bg-gradient-to-r from-pink-500 via-red-500 to-yellow-500 hover:from-pink-600 hover:to-yellow-600 text-white text-3xl py-4 px-8 rounded-2xl shadow-lg border-b-8 border-red-700 hover:border-red-800 transition-all transform hover:-translate-y-1 btn-bounce tracking-wide active:border-b-2 active:translate-y-1">
+                <i class="fas fa-play mr-2"></i>돌리기!
+            </button>
+        </section>
+
+        <!-- 오른쪽: 설정 및 당첨 내역 기록판 (5단 배정) -->
+        <section class="lg:col-span-5 flex flex-col gap-6 w-full">
+            
+            <!-- 1. 보상 항목 관리 카드 -->
+            <div class="bg-white p-5 rounded-3xl border-4 border-sky-300 bubble-shadow">
+                <h2 class="text-2xl text-sky-600 mb-3 flex items-center gap-2">
+                    <i class="fas fa-edit"></i> 룰렛 항목 설정하기
+                </h2>
+                
+                <!-- 새로운 항목 입력창 -->
+                <div class="flex gap-2 mb-4">
+                    <input id="newItemInput" type="text" placeholder="새로운 보상을 입력하세요 (예: 피구 자유 시간)" class="flex-1 px-4 py-2 border-2 border-sky-200 rounded-xl focus:outline-none focus:border-sky-400 text-lg">
+                    <button onclick="addItem()" class="bg-sky-500 hover:bg-sky-600 text-white px-5 py-2 rounded-xl text-lg transition-all btn-bounce whitespace-nowrap">
+                        <i class="fas fa-plus"></i> 추가
+                    </button>
+                </div>
+
+                <!-- 보상 목록 리스트 -->
+                <div id="itemsContainer" class="space-y-2 max-h-48 overflow-y-auto pr-2">
+                    <!-- 자바스크립트에서 리스트를 동적으로 주입합니다 -->
+                </div>
+
+                <!-- 초기화 버튼 -->
+                <button onclick="resetToDefault()" class="mt-4 text-sm text-gray-500 hover:text-red-500 flex items-center gap-1 ml-auto transition-colors">
+                    <i class="fas fa-undo"></i> 기본 보상으로 리셋하기
+                </button>
+            </div>
+
+            <!-- 2. 실시간 당첨 기록 카드 -->
+            <div class="bg-white p-5 rounded-3xl border-4 border-emerald-300 bubble-shadow">
+                <h2 class="text-2xl text-emerald-600 mb-3 flex items-center justify-between">
+                    <span class="flex items-center gap-2"><i class="fas fa-trophy text-yellow-500"></i> 오늘의 당첨 기록</span>
+                    <button onclick="clearHistory()" class="text-xs text-gray-400 hover:text-red-500 transition-colors">기록 전체 삭제</button>
+                </h2>
+                <div id="historyContainer" class="space-y-2 max-h-40 overflow-y-auto text-center text-gray-500 text-lg py-2">
+                    <p id="noHistoryText">아직 당첨 기록이 없습니다.</p>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 당첨 안내 모달 레이어 (처음엔 숨김) -->
+    <div id="resultModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl border-8 border-rose-400 p-8 max-w-md w-11/12 text-center shadow-2xl transform scale-90 transition-transform duration-300 relative" id="modalContent">
+            
+            <!-- 장식용 미니 폭죽 아이콘 -->
+            <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-rose-400 text-white text-4xl p-4 rounded-full border-4 border-white shadow-lg animate-bounce">
+                🎉
+            </div>
+
+            <h3 class="text-2xl text-rose-500 mt-4 mb-2">축하합니다!</h3>
+            <p class="text-gray-500 text-lg mb-4">룰렛이 멈춘 영광의 보상은?</p>
+            
+            <!-- 당첨 결과값 텍스트 -->
+            <div id="modalResultText" class="text-4xl text-indigo-600 bg-amber-50 py-6 px-4 rounded-2xl border-2 border-dashed border-amber-300 font-bold mb-6 my-4 shadow-inner">
+                사탕 1개!
+            </div>
+
+            <!-- 닫기 버튼 -->
+            <button onclick="closeModal()" class="w-full bg-rose-500 hover:bg-rose-600 text-white text-xl py-3 rounded-xl shadow-md transition-all btn-bounce">
+                신난다! 확인 🥳
+            </button>
+        </div>
+    </div>
+
+    <!-- 하단 푸터 영역 -->
+    <footer class="text-center text-xs text-gray-400 mt-8 mb-2">
+        © 2026 초등학교 교실 웹 도구 • 선생님과 아이들 모두 행복한 하루 되세요! 🎈
+    </footer>
+
+    <script>
+        // 1. 기본 탑재 데이터 (보상 리스트 및 기본 파스텔 색상표)
+        let rewards = [
+            { text: '사탕 1개 🍬', color: '#FF9AA2' },
+            { text: '숙제 면제권 🎫', color: '#FFB7B2' },
+            { text: '원하는 자리 앉기 🪑', color: '#FFDAC1' },
+            { text: '꽝... 한 번 더! 🎯', color: '#E2F0CB' },
+            { text: '선생님과 하이파이브 ✋', color: '#C7CEEA' }
+        ];
+
+        // 파스텔 풀 컬러 팔레트 (항목 추가 시 자동 로테이션 활용)
+        const pastelColors = [
+            '#FF9AA2', '#FFB7B2', '#FFDAC1', '#E2F0CB', '#B5EAD7', 
+            '#C7CEEA', '#F3C5FF', '#CEE5D0', '#FFC6FF', '#BDB2FF'
+        ];
+
+        let history = [];
+        let isMuted = false;
+
+        // 룰렛 회전 물리 엔진 관련 변수
+        let startAngle = 0;
+        let spinAngleStart = 0;
+        let spinTime = 0;
+        let spinTimeTotal = 0;
+        let isSpinning = false;
+        let lastTickedSlice = -1; // 소리 타격 타이밍 트래킹용
+
+        // HTML 요소 매핑
+        const canvas = document.getElementById("rouletteCanvas");
+        const ctx = canvas.getContext("2d");
+        const spinBtn = document.getElementById("spinBtn");
+        const itemsContainer = document.getElementById("itemsContainer");
+        const historyContainer = document.getElementById("historyContainer");
+        const resultModal = document.getElementById("resultModal");
+        const modalContent = document.getElementById("modalContent");
+        const modalResultText = document.getElementById("modalResultText");
+
+        // 2. 효과음 처리를 위한 간단한 Web Audio API 사운드 생성기
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // 룰렛이 한 칸 지날 때 틱! 소리
+        function playTickSound() {
+            if (isMuted) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.08);
+
+            gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.08);
+        }
+
+        // 당첨됐을 때 따라랑! 경쾌한 팡파레 소리
+        function playWinSound() {
+            if (isMuted) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const now = audioCtx.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // 도, 미, 솔, 도 메이저 코드
+            
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                
+                gain.gain.setValueAtTime(0.12, now + idx * 0.1);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.1 + 0.4);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now + idx * 0.1);
+                osc.stop(now + idx * 0.1 + 0.45);
+            });
+        }
+
+        // 사운드 토글 온오프
+        function toggleSound() {
+            isMuted = !isMuted;
+            const icon = document.getElementById("soundIcon");
+            const btn = document.getElementById("soundToggleBtn");
+            if (isMuted) {
+                icon.className = "fas fa-volume-mute text-red-500";
+                btn.classList.remove("bg-yellow-100", "text-yellow-700");
+                btn.classList.add("bg-red-100");
+            } else {
+                icon.className = "fas fa-volume-up text-yellow-700";
+                btn.classList.remove("bg-red-100");
+                btn.classList.add("bg-yellow-100", "text-yellow-700");
+                playTickSound();
+            }
+        }
+
+        // 3. 룰렛 그리기 함수 (HTML Canvas 사용)
+        function drawWheel() {
+            if (!canvas) return;
+            const numOptions = rewards.length;
+            const arc = Math.PI * 2 / numOptions;
+            const radius = canvas.width / 2;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 외부 테두리 금장 링 효과
+            ctx.strokeStyle = "#ECC94B"; 
+            ctx.lineWidth = 14;
+            ctx.beginPath();
+            ctx.arc(radius, radius, radius - 7, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // 테두리 전구 장식 효과
+            const ledCount = Math.max(12, numOptions * 2);
+            for (let i = 0; i < ledCount; i++) {
+                const ledAngle = (Math.PI * 2 / ledCount) * i;
+                const ledX = radius + (radius - 7) * Math.cos(ledAngle);
+                const ledY = radius + (radius - 7) * Math.sin(ledAngle);
+                ctx.fillStyle = i % 2 === 0 ? "#FFF5F5" : "#FEFCBF";
+                ctx.beginPath();
+                ctx.arc(ledX, ledY, 5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 안쪽 슬라이스 영역 그리기
+            for (let i = 0; i < numOptions; i++) {
+                const angle = startAngle + i * arc;
+                ctx.fillStyle = rewards[i].color;
+
+                ctx.beginPath();
+                ctx.moveTo(radius, radius);
+                ctx.arc(radius, radius, radius - 14, angle, angle + arc, false);
+                ctx.lineTo(radius, radius);
+                ctx.fill();
+
+                // 슬라이스 테두리선
+                ctx.strokeStyle = "rgba(255,255,255,0.5)";
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // 텍스트 회전 및 배치
+                ctx.save();
+                ctx.fillStyle = "#374151"; // 글씨 색상 (어두운 회색으로 선명하게)
+                ctx.font = "bold 20px 'Jua', sans-serif";
+                
+                // 슬라이스의 중심선 정렬
+                ctx.translate(radius, radius);
+                ctx.rotate(angle + arc / 2);
+                
+                // 텍스트가 바깥을 향하도록 우측 정렬
+                ctx.textAlign = "right";
+                ctx.textBaseline = "middle";
+                
+                // 텍스트 길이 제한 처리 (룰렛 크기 밖으로 삐져나가지 않도록)
+                let text = rewards[i].text;
+                if (text.length > 9) {
+                    text = text.substring(0, 8) + '..';
+                }
+                ctx.fillText(text, radius - 35, 0);
+                ctx.restore();
+            }
+
+            // 중앙 미니 캡 버튼 데코
+            ctx.fillStyle = "#FFFFFF";
+            ctx.beginPath();
+            ctx.arc(radius, radius, 35, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "#ECC94B";
+            ctx.lineWidth = 6;
+            ctx.stroke();
+
+            // 웃는 얼굴 이모지 장식 😊
+            ctx.fillStyle = "#4F46E5";
+            ctx.font = "24px 'Jua', sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("⭐", radius, radius);
+        }
+
+        // 4. 회전 물리 엔진 애니메이션
+        function rotateWheel() {
+            spinTime += 30;
+            if (spinTime >= spinTimeTotal) {
+                stopRotateWheel();
+                return;
+            }
+
+            // 서서히 감속하는 감속 공식 적용 (이징 함수)
+            const spinProgress = spinTime / spinTimeTotal;
+            const easeOut = 1 - Math.pow(1 - spinProgress, 4); // 4승 감속으로 극적인 정지 연출
+            
+            // 현재 프레임의 전체 회전 각도 계산
+            const currentAngle = startAngle + (spinAngleStart * (1 - easeOut));
+            
+            // 한 칸 지날 때마다 소리 효과 발동을 위한 감지 로직
+            const numOptions = rewards.length;
+            const arc = Math.PI * 2 / numOptions;
+            
+            // 상단 포인터(각도: 3/2 * PI, 즉 270도 위치) 기준 인덱스 감지
+            // 수식 설명: 상단 포인터 기준 상대 각도에서 현재 인덱스 역산
+            const relativeAngle = (Math.PI * 1.5 - currentAngle) % (Math.PI * 2);
+            const normalizedAngle = relativeAngle < 0 ? relativeAngle + (Math.PI * 2) : relativeAngle;
+            const currentSlice = Math.floor(normalizedAngle / arc) % numOptions;
+
+            if (currentSlice !== lastTickedSlice) {
+                playTickSound();
+                lastTickedSlice = currentSlice;
+            }
+
+            startAngle = currentAngle;
+            drawWheel();
+            
+            requestAnimationFrame(rotateWheel);
+        }
+
+        // 회전 작동 시작 함수
+        function startSpin() {
+            if (isSpinning) return;
+            if (rewards.length < 2) {
+                showToast("최소 2개 이상의 항목이 필요합니다!");
+                return;
+            }
+
+            initAudio(); // 브라우저 제약 조건 돌파용 오디오 컨텍스트 락 해제
+            isSpinning = true;
+            spinBtn.disabled = true;
+            spinBtn.innerText = "회전 중...";
+            spinBtn.classList.add("opacity-75", "cursor-not-allowed");
+
+            // 무작위 초기 속도 및 회전 시간 설정 (3초 ~ 5초 사이 회전)
+            spinAngleStart = Math.random() * 10 + 15; // 초기 스피드 세기
+            spinTime = 0;
+            spinTimeTotal = Math.random() * 2000 + 4000; // 4~6초
+
+            rotateWheel();
+        }
+
+        // 회전이 끝났을 때 멈춤 제어
+        function stopRotateWheel() {
+            isSpinning = false;
+            spinBtn.disabled = false;
+            spinBtn.innerHTML = '<i class="fas fa-play mr-2"></i>돌리기!';
+            spinBtn.classList.remove("opacity-75", "cursor-not-allowed");
+
+            // 현재 최종 멈춘 위치의 결과 아이템 산출
+            const numOptions = rewards.length;
+            const arc = Math.PI * 2 / numOptions;
+            const relativeAngle = (Math.PI * 1.5 - startAngle) % (Math.PI * 2);
+            const normalizedAngle = relativeAngle < 0 ? relativeAngle + (Math.PI * 2) : relativeAngle;
+            const index = Math.floor(normalizedAngle / arc) % numOptions;
+            
+            const prize = rewards[index].text;
+
+            // 소리 빵파레 출력
+            playWinSound();
+
+            // 당첨 폭죽 효과 발생
+            launchConfetti();
+
+            // 당첨 결과값 팝업 모달창 노출
+            openModal(prize);
+
+            // 우측 오늘의 당첨 기록 히스토리에 추가
+            addHistory(prize);
+        }
+
+        // 폭죽 효과 라이브러리 연동
+        function launchConfetti() {
+            confetti({
+                particleCount: 150,
+                spread: 80,
+                origin: { y: 0.6 }
+            });
+        }
+
+        // 5. 우측 설정 패널 - 보상 리스트 UI 갱신 및 데이터 핸들링
+        function renderSettings() {
+            itemsContainer.innerHTML = "";
+            rewards.forEach((item, index) => {
+                const div = document.createElement("div");
+                div.className = "flex items-center justify-between p-2 rounded-xl transition-all border-2 border-dashed border-gray-100 hover:border-sky-200 bg-gray-50";
+                div.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="w-4 h-4 rounded-full border border-gray-300" style="background-color: ${item.color}"></span>
+                        <span class="text-lg text-gray-700 font-semibold">${item.text}</span>
+                    </div>
+                    <button onclick="removeItem(${index})" class="text-red-400 hover:text-red-600 p-1 px-2 hover:bg-red-50 rounded-lg transition-colors" title="삭제">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                `;
+                itemsContainer.appendChild(div);
+            });
+            drawWheel();
+        }
+
+        // 새로운 항목 추가
+        function addItem() {
+            const input = document.getElementById("newItemInput");
+            const value = input.value.trim();
+            if (!value) {
+                showToast("보상 항목 내용을 입력하세요!");
+                return;
+            }
+            if (rewards.length >= 12) {
+                showToast("룰렛 항목은 최대 12개까지만 등록하는 것이 잘 보여요!");
+                return;
+            }
+
+            // 리스트에 추가 (색상은 정의된 파스텔 중에서 로테이션 순환)
+            const colorIndex = rewards.length % pastelColors.length;
+            rewards.push({
+                text: value,
+                color: pastelColors[colorIndex]
+            });
+
+            input.value = "";
+            renderSettings();
+            showToast("새 항목이 등록되었습니다!");
+        }
+
+        // 특정 항목 삭제
+        function removeItem(index) {
+            if (rewards.length <= 2) {
+                showToast("원활한 회전을 위해 최소 2개 항목은 유지해야 합니다!");
+                return;
+            }
+            rewards.splice(index, 1);
+            renderSettings();
+        }
+
+        // 엔터키 추가 대응
+        document.getElementById("newItemInput").addEventListener("keydown", function(e) {
+            if (e.key === "Enter") {
+                addItem();
+            }
+        });
+
+        // 기본 리셋값 복원
+        function resetToDefault() {
+            rewards = [
+                { text: '사탕 1개 🍬', color: '#FF9AA2' },
+                { text: '숙제 면제권 🎫', color: '#FFB7B2' },
+                { text: '원하는 자리 앉기 🪑', color: '#FFDAC1' },
+                { text: '꽝... 한 번 더! 🎯', color: '#E2F0CB' },
+                { text: '선생님과 하이파이브 ✋', color: '#C7CEEA' }
+            ];
+            renderSettings();
+            showToast("기본값으로 변경되었습니다.");
+        }
+
+        // 6. 당첨 히스토리 관리
+        function addHistory(prize) {
+            history.unshift({
+                time: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+                prize: prize
+            });
+
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const noHistoryText = document.getElementById("noHistoryText");
+            if (history.length === 0) {
+                noHistoryText.style.display = "block";
+                historyContainer.querySelectorAll('.history-item').forEach(el => el.remove());
+                return;
+            }
+            noHistoryText.style.display = "none";
+
+            // 기존 아이템들 일괄 삭제 후 재랜더링
+            historyContainer.querySelectorAll('.history-item').forEach(el => el.remove());
+
+            history.forEach(item => {
+                const div = document.createElement("div");
+                div.className = "history-item flex items-center justify-between bg-emerald-50 text-emerald-800 px-4 py-2 rounded-xl text-base font-semibold border border-emerald-100 shadow-sm animate-fade-in";
+                div.innerHTML = `
+                    <span class="text-xs text-emerald-400 font-mono">${item.time}</span>
+                    <span class="text-emerald-700">${item.prize}</span>
+                `;
+                historyContainer.appendChild(div);
+            });
+        }
+
+        function clearHistory() {
+            history = [];
+            renderHistory();
+            showToast("기록이 모두 초기화되었습니다.");
+        }
+
+        // 7. 모달 창 컨트롤 (당첨 안내용)
+        function openModal(text) {
+            modalResultText.innerText = text;
+            resultModal.classList.remove("hidden");
+            // 자연스러운 페이드인 트랜지션 연출
+            setTimeout(() => {
+                resultModal.classList.add("opacity-100");
+                modalContent.classList.remove("scale-90");
+                modalContent.classList.add("scale-100");
+            }, 50);
+        }
+
+        function closeModal() {
+            resultModal.classList.remove("opacity-100");
+            modalContent.classList.add("scale-90");
+            modalContent.classList.remove("scale-100");
+            setTimeout(() => {
+                resultModal.classList.add("hidden");
+            }, 300);
+        }
+
+        // 간이 토스트 메세지 공용 알림창 (alert() 방지 규칙 대응)
+        function showToast(msg) {
+            const toast = document.createElement("div");
+            toast.className = "fixed bottom-10 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-2xl shadow-xl text-lg z-50 animate-bounce duration-300";
+            toast.innerText = msg;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.remove();
+            }, 2500);
+        }
+
+        // 반응형 화면 리사이즈 시 캔버스 깨짐 대응
+        window.addEventListener("resize", () => {
+            // 원형 유지
+            drawWheel();
+        });
+
+        // 8. 페이지 최초 로드 시 초기 기동 설정
+        window.onload = function() {
+            renderSettings();
+            renderHistory();
+        };
+    </script>
+</body>
+</html>
